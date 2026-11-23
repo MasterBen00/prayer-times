@@ -1,0 +1,6 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "prayer-times-bd",
+  "compatibility_date": "2026-06-01",
+  "assets": { "directory": "./dist" }
+}
