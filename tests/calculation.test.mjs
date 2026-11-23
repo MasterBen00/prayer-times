@@ -76,3 +76,12 @@ test('countdown ticks land just after each wall-clock second', () => {
     assert.ok(next - at > 0 && next - at <= 1020);
   }
 });
+
+test('default Hijri shift matches the Bangladesh first-of-Ramadan dates in the README spot checks', () => {
+  assert.equal(defaults.hijri, -1);
+  for (const day of ['2025-03-02', '2026-02-19']) {
+    const label = hijriDate(day, defaults.hijri);
+    assert.equal(label.day, 1);
+    assert.match(label.month, /Ramadan/);
+  }
+});

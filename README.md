@@ -18,7 +18,7 @@ Default Asr uses the Hanafi shadow factor of 2. The standard option uses a facto
 
 Calculation settings apply signed minute offsets to Fajr and Maghrib. The Sehri cutoff is calculated Fajr after its adjustment, minus three minutes by default. Iftar is calculated Maghrib after its adjustment, with a default extra offset of zero. The two fasting offsets can be edited separately. Compare the results with a published local calendar before using a computed cutoff.
 
-Hijri dates use the browser's tabular Islamic civil calendar ('islamic-civil') and the selected Bangladesh civil day. A shift from −2 to +2 days changes the displayed Hijri day and its Gregorian mapping without changing prayer times. The Hijri date displayed for each civil day uses that day's calendar label throughout the day. It has no sunset rollover. Moon sighting can differ from the calculated dates.
+Hijri dates use the browser's tabular Islamic civil calendar ('islamic-civil') and the selected Bangladesh civil day. The default shift is −1 day, which matches the Bangladesh moon-sighting dates in the spot checks below. A shift from −2 to +2 days changes the displayed Hijri day and its Gregorian mapping without changing prayer times. The Hijri date displayed for each civil day uses that day's calendar label throughout the day. It has no sunset rollover. Moon sighting can differ from the calculated dates.
 
 District names and points were taken from a pinned Bangladesh GeoCode snapshot under the MIT license. Each of the 64 points was tested against the simplified OCHA/BBS district polygons distributed by geoBoundaries. Every point fell within the matching district after accounting for spelling variants. These are representative district points. [Bangladesh GeoCode source snapshot](https://github.com/nuhil/bangladesh-geocode/blob/c4b950b5cd2a65d42d75b12f7fad459e12777df6/districts/districts.json) · [geoBoundaries BGD ADM2 metadata and polygons](https://www.geoboundaries.org/api/current/gbOpen/BGD/ADM2/)
 
@@ -33,7 +33,7 @@ All rows use default settings. Δ is the app minus the published time in minutes
 | Dhaka, 19 Feb 2026 | Islamic Foundation, p. 1 | 05:10 / 05:12, −2 | 05:13 / 05:15, −2 | 17:56 / 17:58, −2 |
 | Narayanganj, 19 Feb 2026 | Islamic Foundation, p. 2 | 05:09 / 05:11, −2 | 05:12 / 05:13, −1 | 17:56 / 17:56, 0 |
 
-The civil calendar labels 2 March 2025 as 2 Ramadan 1446 and 19 February 2026 as 2 Ramadan 1447. Both reference tables list those dates as the first of Ramadan in their schedules. A local adjustment of −1 reproduces those sample labels. [Bangladesh Meteorological Department 2025 timetable](https://www.bmd.gov.bd/file/2025/01/16/pdf/179131.pdf) · [Islamic Foundation 2026 district timetable, hosted by Channel i](https://www.channelionline.com/wp-content/uploads/2026/02/dhaka.pdf)
+The civil calendar labels 2 March 2025 as 2 Ramadan 1446 and 19 February 2026 as 2 Ramadan 1447. Both reference tables list those dates as the first of Ramadan in their schedules. The default adjustment of −1 reproduces those sample labels. [Bangladesh Meteorological Department 2025 timetable](https://www.bmd.gov.bd/file/2025/01/16/pdf/179131.pdf) · [Islamic Foundation 2026 district timetable, hosted by Channel i](https://www.channelionline.com/wp-content/uploads/2026/02/dhaka.pdf)
 
 ## Install and embed
 

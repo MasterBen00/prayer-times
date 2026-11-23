@@ -16,7 +16,7 @@ export type Settings = {
   hijri: number;
 };
 
-export const defaults: Settings = { method: 'karachi', madhab: 'hanafi', fajr: 0, maghrib: 0, sehri: -3, iftar: 0, hijri: 0 };
+export const defaults: Settings = { method: 'karachi', madhab: 'hanafi', fajr: 0, maghrib: 0, sehri: -3, iftar: 0, hijri: -1 };
 const parameters = { karachi: CalculationMethod.Karachi, mwl: CalculationMethod.MuslimWorldLeague, egyptian: CalculationMethod.Egyptian };
 const dayFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' });
 const clockFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' });

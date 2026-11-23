@@ -13,18 +13,24 @@ export function validPoint(value: unknown): value is Point {
     && typeof longitude === 'number' && longitude >= bounds.west && longitude <= bounds.east;
 }
 
-export type Preferences = { location: string; manual: Point; settings: Settings };
+// Version 2 changed the default Hijri shift from 0 to -1 to match Bangladesh moon sighting.
+// Older saves stored every setting, so a saved 0 there means "never changed" and takes the new default.
+export const preferencesVersion = 2;
+
+export type Preferences = { version: number; location: string; manual: Point; settings: Settings };
 
 function integer(value: unknown, fallback: number, min: number, max: number) {
   return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : fallback;
 }
 
 export function loadPreferences(): Preferences {
-  const fallback = { location: districtDefault.id, manual: { latitude: 23.7115, longitude: 90.4111 }, settings: { ...defaults } };
+  const fallback = { version: preferencesVersion, location: districtDefault.id, manual: { latitude: 23.7115, longitude: 90.4111 }, settings: { ...defaults } };
   try {
     const stored = JSON.parse(localStorage.getItem(storageKey) ?? '{}');
     const raw = stored.settings ?? {};
+    const legacy = stored.version !== preferencesVersion;
     return {
+      version: preferencesVersion,
       location: stored.location === 'manual' || districts.some(d => d.id === stored.location) ? stored.location : fallback.location,
       manual: validPoint(stored.manual) ? stored.manual : fallback.manual,
       settings: {
@@ -34,7 +40,7 @@ export function loadPreferences(): Preferences {
         maghrib: integer(raw.maghrib, defaults.maghrib, -30, 30),
         sehri: integer(raw.sehri, defaults.sehri, -30, 0),
         iftar: integer(raw.iftar, defaults.iftar, 0, 30),
-        hijri: integer(raw.hijri, defaults.hijri, -2, 2),
+        hijri: legacy && raw.hijri === 0 ? defaults.hijri : integer(raw.hijri, defaults.hijri, -2, 2),
       },
     };
   } catch {
