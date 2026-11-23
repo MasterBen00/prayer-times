@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ThemeToggle from './ThemeToggle.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { bearing, clockTime, countdown, defaults, fullDate, hijriDate, hijriMonth, localDay, methods, nextMeal, prayerNames, schedule, shiftDay, shortDate, weekday, zone } from './calculation';
+import { bearing, clockTime, countdown, defaults, fullDate, hijriDate, hijriMonth, localDay, methods, nextMeal, prayerNames, schedule, shiftDay, shortDate, untilNextSecond, weekday, zone } from './calculation';
 import { bounds, districtDefault, districtList, loadPreferences, storageKey, validPoint } from './preferences';
 
 const query = new URLSearchParams(location.search);
@@ -98,21 +98,33 @@ async function install() {
   installPrompt.value = null;
 }
 function refreshClock() { now.value = new Date(); }
-function refreshWidget(event: StorageEvent) {
-  if (event.key === storageKey) preferences.value = loadPreferences();
+let timer: number;
+function tick() {
+  refreshClock();
+  timer = window.setTimeout(tick, untilNextSecond(+now.value));
 }
-let interval: number;
+const same = (a: object, b: object) => JSON.stringify(a) === JSON.stringify(b);
+// Another tab saved preferences. Adopt them so this tab does not later write
+// its stale copy back, and refresh any form draft the user has not edited.
+function refreshPreferences(event: StorageEvent) {
+  if (event.key !== storageKey) return;
+  const previous = preferences.value;
+  const next = loadPreferences();
+  if (same(manualDraft.value, previous.manual)) manualDraft.value = { ...next.manual };
+  if (same(settingsDraft.value, previous.settings)) settingsDraft.value = { ...next.settings };
+  preferences.value = next;
+}
 onMounted(() => {
-  interval = window.setInterval(refreshClock, 1000);
+  tick();
   document.addEventListener('visibilitychange', refreshClock);
   window.addEventListener('beforeinstallprompt', captureInstall);
-  if (isWidget) window.addEventListener('storage', refreshWidget);
+  window.addEventListener('storage', refreshPreferences);
 });
 onUnmounted(() => {
-  window.clearInterval(interval);
+  window.clearTimeout(timer);
   document.removeEventListener('visibilitychange', refreshClock);
   window.removeEventListener('beforeinstallprompt', captureInstall);
-  window.removeEventListener('storage', refreshWidget);
+  window.removeEventListener('storage', refreshPreferences);
 });
 </script>
 

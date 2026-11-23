@@ -67,3 +67,12 @@ test('bundled districts and defaults reproduce the documented timetable comparis
     assert.deepEqual([sehri, fajr, iftar].map(clockTime), expected, `${name} ${day}`);
   }
 });
+
+test('countdown ticks land just after each wall-clock second', () => {
+  for (const ms of [0, 1, 500, 979, 999]) {
+    const at = Date.UTC(2025, 2, 2) + ms;
+    const next = at + calculation.untilNextSecond(at);
+    assert.ok(next % 1000 > 0 && next % 1000 < 100, String(ms));
+    assert.ok(next - at > 0 && next - at <= 1020);
+  }
+});

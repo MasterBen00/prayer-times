@@ -81,6 +81,12 @@ export function countdown(instant: number, now: Date) {
     .map(value => String(value).padStart(2, '0')).join(':');
 }
 
+// Delay until just after the next wall-clock second, so a countdown tick never
+// lands on the wrong side of a second boundary and skips or repeats a value.
+export function untilNextSecond(now: number) {
+  return 1000 - (now % 1000) + 20;
+}
+
 export function hijriDate(day: string, adjustment: number) {
   const parts = Object.fromEntries(hijriFormatter.formatToParts(utcDate(shiftDay(day, adjustment)))
     .map(({type, value}) => [type, value]));
