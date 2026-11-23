@@ -7,7 +7,7 @@ export default defineConfig({
     vue(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon-192.png', 'icon-512.png', 'icon-maskable.png', 'district-data-LICENSE.txt'],
+      includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'district-data-LICENSE.txt'],
       workbox: { globPatterns: ['**/*.{js,css,html,png,webmanifest,txt,woff2}'] },
       manifest: {
         id: '/',
