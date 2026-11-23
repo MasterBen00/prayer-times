@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ThemeToggle from './ThemeToggle.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { bearing, clockTime, countdown, defaults, fullDate, hijriDate, hijriMonth, localDay, methods, nextMeal, prayerNames, schedule, shiftDay, shortDate, weekday, zone } from './calculation';
 import { bounds, districtDefault, districtList, loadPreferences, storageKey, validPoint } from './preferences';
@@ -117,15 +118,18 @@ onUnmounted(() => {
 
 <template>
   <main class="shell" :class="{ compact, widget: isWidget }">
-    <header v-if="!isWidget" class="masthead">
+    <header v-show="!isWidget" class="masthead">
       <a class="brand" href="/"><span class="moon" aria-hidden="true"></span>Prayer Companion</a>
-      <a :href="compact ? '/' : '/?view=compact'">{{ compact ? 'Full timetable' : 'Compact view' }}</a>
+      <div class="header-actions">
+        <a :href="compact ? '/' : '/?view=compact'">{{ compact ? 'Full timetable' : 'Compact view' }}</a>
+        <ThemeToggle />
+      </div>
     </header>
 
     <div class="introduction">
       <div>
         <h1>Prayer times</h1>
-        <p>{{ compact ? locationName + ' · ' : '' }}{{ zone }} · Calculated timetable</p>
+        <p>{{ locationName }} · {{ zone }} · Calculated timetable</p>
       </div>
       <div v-if="!compact" class="date-tools">
         <label class="sr-only" for="district">Bangladesh district</label>
@@ -163,7 +167,6 @@ onUnmounted(() => {
         <strong class="countdown" role="timer">{{ countdown(nextSehri, now) }}</strong>
         <span>{{ clockTime(nextSehri) }} · {{ shortDate(localDay(new Date(nextSehri))) }}</span>
       </div>
-      <div class="arch" aria-hidden="true"></div>
     </section>
 
     <div class="daily">
