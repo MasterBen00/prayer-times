@@ -1,4 +1,4 @@
-import { defaults, methods, type Point, type Settings } from './calculation';
+import { defaults, methods, type Language, type Point, type Settings } from './calculation';
 import districts from './districts.json';
 
 export const districtList = districts;
@@ -17,14 +17,17 @@ export function validPoint(value: unknown): value is Point {
 // Older saves stored every setting, so a saved 0 there means "never changed" and takes the new default.
 export const preferencesVersion = 2;
 
-export type Preferences = { version: number; location: string; manual: Point; settings: Settings };
+export type Preferences = { version: number; location: string; manual: Point; settings: Settings; language: Language; banglaNumerals: boolean };
 
 function integer(value: unknown, fallback: number, min: number, max: number) {
   return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : fallback;
 }
 
 export function loadPreferences(): Preferences {
-  const fallback = { version: preferencesVersion, location: districtDefault.id, manual: { latitude: 23.7115, longitude: 90.4111 }, settings: { ...defaults } };
+  const fallback: Preferences = {
+    version: preferencesVersion, location: districtDefault.id, manual: { latitude: 23.7115, longitude: 90.4111 },
+    settings: { ...defaults }, language: 'en', banglaNumerals: false,
+  };
   try {
     const stored = JSON.parse(localStorage.getItem(storageKey) ?? '{}');
     const raw = stored.settings ?? {};
@@ -33,6 +36,8 @@ export function loadPreferences(): Preferences {
       version: preferencesVersion,
       location: stored.location === 'manual' || districts.some(d => d.id === stored.location) ? stored.location : fallback.location,
       manual: validPoint(stored.manual) ? stored.manual : fallback.manual,
+      language: stored.language === 'bn' ? 'bn' : fallback.language,
+      banglaNumerals: stored.banglaNumerals === true,
       settings: {
         method: Object.hasOwn(methods, raw.method) ? raw.method : defaults.method,
         madhab: raw.madhab === 'standard' ? 'standard' : defaults.madhab,

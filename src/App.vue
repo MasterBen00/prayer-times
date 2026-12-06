@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import ThemeToggle from './ThemeToggle.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { bearing, clockTime, countdown, defaults, fullDate, hijriDate, hijriMonth, localDay, methods, nextMeal, prayerNames, schedule, shiftDay, shortDate, untilNextSecond, weekday, zone } from './calculation';
+import { bearing, clockTime, countdown, defaults, displayDigits, fullDate, hijriDate, hijriMonth, localDay, nextMeal, nextPrayerName, prayerNames, schedule, shiftDay, shortDate, untilNextSecond, weekday, zone } from './calculation';
+import { messages } from './messages';
 import { bounds, districtDefault, districtList, loadPreferences, storageKey, validPoint } from './preferences';
 
 const query = new URLSearchParams(location.search);
@@ -9,6 +10,13 @@ const isWidget = query.get('view') === 'widget';
 const compact = isWidget || query.get('view') === 'compact';
 const pinnedDistrict = isWidget ? districtList.find(district => district.id === query.get('district')) : undefined;
 const preferences = ref(loadPreferences());
+const language = computed(() => preferences.value.language);
+const labels = computed(() => messages[language.value]);
+const digits = (value: string | number) => displayDigits(value, preferences.value.banglaNumerals);
+const clock = (instant: number) => digits(clockTime(instant));
+const full = (day: string) => fullDate(day, language.value, preferences.value.banglaNumerals);
+const short = (day: string) => shortDate(day, language.value, preferences.value.banglaNumerals);
+watch(language, value => { document.documentElement.lang = value; }, { immediate: true });
 const manualDraft = ref({ ...preferences.value.manual });
 const settingsDraft = ref({ ...preferences.value.settings });
 const now = ref(new Date());
@@ -18,31 +26,30 @@ const selectedDay = computed(() => customDay.value || today.value);
 const district = computed(() => pinnedDistrict ?? districtList.find(d => d.id === preferences.value.location) ?? districtDefault);
 const manual = computed(() => !pinnedDistrict && preferences.value.location === 'manual');
 const point = computed(() => manual.value ? preferences.value.manual : district.value);
-const locationName = computed(() => manual.value ? 'Manual location' : district.value.name);
+const locationName = computed(() => manual.value ? labels.value.manual : language.value === 'bn' ? district.value.bn : district.value.name);
 const settings = computed(() => preferences.value.settings);
 const dayTimes = computed(() => schedule(selectedDay.value, point.value, settings.value));
 const todayTimes = computed(() => selectedDay.value === today.value ? dayTimes.value : schedule(today.value, point.value, settings.value));
 const tomorrowTimes = computed(() => schedule(shiftDay(today.value, 1), point.value, settings.value));
 const nextIftar = computed(() => nextMeal('iftar', now.value, todayTimes.value, tomorrowTimes.value));
 const nextSehri = computed(() => nextMeal('sehri', now.value, todayTimes.value, tomorrowTimes.value));
-const calendar = computed(() => hijriMonth(selectedDay.value, settings.value.hijri));
-const selectedHijri = computed(() => hijriDate(selectedDay.value, settings.value.hijri));
+const upcomingPrayer = computed(() => selectedDay.value === today.value ? nextPrayerName(now.value, dayTimes.value) : undefined);
+const calendar = computed(() => hijriMonth(selectedDay.value, settings.value.hijri, language.value, preferences.value.banglaNumerals));
+const selectedHijri = computed(() => hijriDate(selectedDay.value, settings.value.hijri, language.value));
 const qibla = computed(() => Math.round(bearing(point.value)));
-const manualError = ref('');
-const message = ref('');
+const manualError = ref(false);
+const message = ref<'coordinatesApplied' | 'settingsSaved'>();
 const canStore = ref(true);
 const widgetPath = computed(() => '/?view=widget' + (manual.value ? '' : '&district=' + district.value.id));
 const widgetLink = computed(() => `<iframe src="${widgetPath.value.replaceAll('&', '&amp;')}" title="Prayer times" width="420" height="600" style="max-width:100%;border:0"></iframe>`);
 const minimumDay = '1901-01-01';
 const maximumDay = '2099-12-31';
-const labels = { fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' };
-const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const adjustmentFields = [
-  { key: 'fajr', label: 'Fajr offset (minutes)', min: -30, max: 30 },
-  { key: 'maghrib', label: 'Maghrib offset (minutes)', min: -30, max: 30 },
-  { key: 'sehri', label: 'Sehri offset from Fajr (minutes)', min: -30, max: 0 },
-  { key: 'iftar', label: 'Iftar offset from Maghrib (minutes)', min: 0, max: 30 },
-  { key: 'hijri', label: 'Hijri date shift (days)', min: -2, max: 2 },
+  { key: 'fajr', min: -30, max: 30 },
+  { key: 'maghrib', min: -30, max: 30 },
+  { key: 'sehri', min: -30, max: 0 },
+  { key: 'iftar', min: 0, max: 30 },
+  { key: 'hijri', min: -2, max: 2 },
 ] as const;
 
 function selectDay(day: string) {
@@ -60,16 +67,16 @@ function stepMonth(direction: number) {
 }
 function saveManual() {
   if (!validPoint(manualDraft.value)) {
-    manualError.value = 'Enter coordinates within the displayed Bangladesh range.';
+    manualError.value = true;
     return;
   }
   preferences.value.manual = { ...manualDraft.value };
-  manualError.value = '';
-  message.value = 'Manual coordinates applied.';
+  manualError.value = false;
+  message.value = 'coordinatesApplied';
 }
 function saveSettings() {
   preferences.value.settings = { ...settingsDraft.value };
-  message.value = 'Calculation settings saved.';
+  message.value = 'settingsSaved';
 }
 function resetSettings() {
   settingsDraft.value = { ...defaults };
@@ -131,140 +138,155 @@ onUnmounted(() => {
 <template>
   <main class="shell" :class="{ compact, widget: isWidget }">
     <header v-show="!isWidget" class="masthead">
-      <a class="brand" href="/"><span class="moon" aria-hidden="true"></span>Prayer Companion</a>
+      <a class="brand" href="/"><span class="moon" aria-hidden="true"></span>{{ labels.brand }}</a>
       <div class="header-actions">
-        <a :href="compact ? '/' : '/?view=compact'">{{ compact ? 'Full timetable' : 'Compact view' }}</a>
-        <ThemeToggle />
+        <a :href="compact ? '/' : '/?view=compact'">{{ compact ? labels.full : labels.compact }}</a>
+        <ThemeToggle :light-label="labels.lightTheme" :dark-label="labels.darkTheme" />
       </div>
     </header>
 
+    <div v-if="!isWidget" class="language-tools">
+      <label>{{ labels.language }}
+        <select v-model="preferences.language">
+          <option value="en" lang="en">English</option>
+          <option value="bn" lang="bn">বাংলা</option>
+        </select>
+      </label>
+      <label><input v-model="preferences.banglaNumerals" type="checkbox"> {{ labels.numerals }}</label>
+    </div>
+
     <div class="introduction">
       <div>
-        <h1>Prayer times</h1>
-        <p>{{ locationName }} · {{ zone }} · Calculated timetable</p>
+        <h1>{{ labels.title }}</h1>
+        <p>{{ locationName }} · {{ zone }} · {{ labels.calculatedTimetable }}</p>
       </div>
       <div v-if="!compact" class="date-tools">
-        <label class="sr-only" for="district">Bangladesh district</label>
+        <label class="sr-only" for="district">{{ labels.district }}</label>
         <select id="district" v-model="preferences.location">
-          <option v-for="item in districtList" :key="item.id" :value="item.id">{{ item.name }} · {{ item.bn }}</option>
-          <option value="manual">Enter coordinates</option>
+          <option v-for="item in districtList" :key="item.id" :value="item.id">{{ language === 'bn' ? item.bn : item.name + ' · ' + item.bn }}</option>
+          <option value="manual">{{ labels.enterCoordinates }}</option>
         </select>
         <div class="date-controls">
-          <label class="sr-only" for="schedule-date">Schedule date</label>
+          <label class="sr-only" for="schedule-date">{{ labels.date }}</label>
           <input id="schedule-date" type="date" :value="selectedDay" :min="minimumDay" :max="maximumDay" required @change="changeDate">
-          <button type="button" aria-label="Previous day" :disabled="selectedDay <= minimumDay" @click="selectDay(shiftDay(selectedDay, -1))"><span class="chevron previous"></span></button>
-          <button type="button" aria-label="Next day" :disabled="selectedDay >= maximumDay" @click="selectDay(shiftDay(selectedDay, 1))"><span class="chevron"></span></button>
-          <button v-if="selectedDay !== today" type="button" @click="selectDay(today)">Today</button>
+          <button type="button" :aria-label="labels.previousDay" :disabled="selectedDay <= minimumDay" @click="selectDay(shiftDay(selectedDay, -1))"><span class="chevron previous"></span></button>
+          <button type="button" :aria-label="labels.nextDay" :disabled="selectedDay >= maximumDay" @click="selectDay(shiftDay(selectedDay, 1))"><span class="chevron"></span></button>
+          <button v-if="selectedDay !== today" type="button" @click="selectDay(today)">{{ labels.today }}</button>
         </div>
       </div>
     </div>
 
     <form v-if="manual && !compact" class="panel manual-form" @submit.prevent="saveManual">
-      <label>Latitude <input v-model.number="manualDraft.latitude" type="number" required :min="bounds.south" :max="bounds.north" step="any"></label>
-      <label>Longitude <input v-model.number="manualDraft.longitude" type="number" required :min="bounds.west" :max="bounds.east" step="any"></label>
-      <button type="submit">Apply coordinates</button>
-      <p>Bangladesh area only (20.5–26.8° N, 88–92.8° E).</p>
-      <p v-if="manualError" role="alert">{{ manualError }}</p>
+      <label>{{ labels.latitude }} <input v-model.number="manualDraft.latitude" type="number" required :min="bounds.south" :max="bounds.north" step="any"></label>
+      <label>{{ labels.longitude }} <input v-model.number="manualDraft.longitude" type="number" required :min="bounds.west" :max="bounds.east" step="any"></label>
+      <button type="submit">{{ labels.applyCoordinates }}</button>
+      <p>{{ digits(labels.bounds) }}</p>
+      <p v-if="manualError" role="alert">{{ labels.invalidCoordinates }}</p>
     </form>
-    <p v-if="!canStore" role="status">This browser blocked saving. Your changes last until you close or reload the page.</p>
+    <p v-if="!canStore" role="status">{{ labels.storageError }}</p>
 
-    <section class="countdowns" aria-label="Live fasting countdowns">
+    <section class="countdowns" :aria-label="labels.countdowns">
       <div>
-        <h2>Next Iftar</h2>
-        <strong class="countdown" role="timer">{{ countdown(nextIftar, now) }}</strong>
-        <span>{{ clockTime(nextIftar) }} · {{ shortDate(localDay(new Date(nextIftar))) }}</span>
+        <h2>{{ labels.nextIftar }}</h2>
+        <strong class="countdown" role="timer">{{ digits(countdown(nextIftar, now)) }}</strong>
+        <span>{{ clock(nextIftar) }} · {{ short(localDay(new Date(nextIftar))) }}</span>
       </div>
       <div>
-        <h2>Next Sehri end</h2>
-        <strong class="countdown" role="timer">{{ countdown(nextSehri, now) }}</strong>
-        <span>{{ clockTime(nextSehri) }} · {{ shortDate(localDay(new Date(nextSehri))) }}</span>
+        <h2>{{ labels.nextSehri }}</h2>
+        <strong class="countdown" role="timer">{{ digits(countdown(nextSehri, now)) }}</strong>
+        <span>{{ clock(nextSehri) }} · {{ short(localDay(new Date(nextSehri))) }}</span>
       </div>
     </section>
 
     <div class="daily">
       <section class="panel">
-        <h2 class="rule-heading">Daily Salah</h2>
-        <p class="day-label">{{ fullDate(selectedDay) }}</p>
+        <h2 class="rule-heading">{{ labels.salah }}</h2>
+        <p class="day-label">{{ full(selectedDay) }}</p>
         <dl class="timetable">
           <div v-for="name in prayerNames" :key="name">
-            <dt>{{ labels[name] }}</dt>
-            <dd><time :datetime="new Date(dayTimes[name]).toISOString()">{{ clockTime(dayTimes[name]) }}</time></dd>
+            <dt>{{ labels.labels[name] }} <span v-if="name === upcomingPrayer" class="next-prayer-label">{{ labels.nextPrayer }}</span></dt>
+            <dd><time :datetime="new Date(dayTimes[name]).toISOString()">{{ clock(dayTimes[name]) }}</time></dd>
           </div>
         </dl>
-        <p v-if="!compact" class="day-label">Sehri ends {{ clockTime(dayTimes.sehri) }} · Iftar {{ clockTime(dayTimes.iftar) }}</p>
+        <p v-if="selectedDay === today && !upcomingPrayer" class="day-label">
+          <strong>{{ labels.nextPrayer }}</strong> · {{ labels.labels.fajr }}
+          <time :datetime="new Date(tomorrowTimes.fajr).toISOString()">{{ clock(tomorrowTimes.fajr) }}</time>
+          · {{ short(shiftDay(today, 1)) }}
+        </p>
+        <p v-if="!compact" class="day-label">{{ labels.sehriEnds }} {{ clock(dayTimes.sehri) }} · {{ labels.iftar }} {{ clock(dayTimes.iftar) }}</p>
       </section>
 
       <section v-if="!compact" class="panel compass-panel">
-        <h2 class="rule-heading">Qibla</h2>
+        <h2 class="rule-heading">{{ labels.qibla }}</h2>
         <div class="compass" aria-hidden="true">
           <div class="dial"></div>
           <div class="rose"></div>
-          <span class="north">N</span><span class="east">E</span><span class="south">S</span><span class="west">W</span>
+          <span v-for="(direction, index) in ['north', 'east', 'south', 'west']" :key="direction" :class="direction">{{ labels.compass[index] }}</span>
           <div class="needle" :style="{ transform: 'rotate(' + qibla + 'deg)' }"></div>
         </div>
-        <p><strong>{{ qibla }}°</strong> from true north</p>
+        <p><strong>{{ digits(qibla) }}°</strong> {{ labels.north }}</p>
       </section>
     </div>
 
     <template v-if="!compact">
       <section class="panel calendar">
-        <h2 class="rule-heading">Hijri calendar</h2>
+        <h2 class="rule-heading">{{ labels.calendar }}</h2>
         <div class="calendar-layout">
           <div>
             <div class="month-picker">
-              <button type="button" aria-label="Previous Hijri month" :disabled="calendar.days[0] <= minimumDay" @click="stepMonth(-1)"><span class="chevron previous"></span></button>
+              <button type="button" :aria-label="labels.previousMonth" :disabled="calendar.days[0] <= minimumDay" @click="stepMonth(-1)"><span class="chevron previous"></span></button>
               <h3>{{ calendar.title }}</h3>
-              <button type="button" aria-label="Next Hijri month" :disabled="calendar.days.at(-1)! >= maximumDay" @click="stepMonth(1)"><span class="chevron"></span></button>
+              <button type="button" :aria-label="labels.nextMonth" :disabled="calendar.days.at(-1)! >= maximumDay" @click="stepMonth(1)"><span class="chevron"></span></button>
             </div>
-            <p class="day-label">Calculated · {{ selectedHijri.day }} {{ selectedHijri.month }} selected</p>
-            <p>Local moon sighting may differ. Adjust the date in Calculation settings.</p>
+            <p class="day-label">{{ labels.selectedHijri(digits(selectedHijri.day) + ' ' + selectedHijri.month) }}</p>
+            <p>{{ labels.moon }}</p>
           </div>
           <div class="calendar-grid">
-            <span v-for="name in weekdays" :key="name" class="weekday">{{ name }}</span>
+            <span v-for="name in labels.weekdays" :key="name" class="weekday">{{ name }}</span>
             <span v-for="spacer in weekday(calendar.days[0])" :key="'blank' + spacer" aria-hidden="true"></span>
             <button v-for="(date, index) in calendar.days" :key="date" type="button"
-              :aria-pressed="date === selectedDay" :aria-label="index + 1 + ' ' + calendar.title + ', ' + fullDate(date)"
+              :aria-pressed="date === selectedDay" :aria-label="digits(index + 1) + ' ' + calendar.title + ', ' + full(date)"
               :disabled="date < minimumDay || date > maximumDay" @click="selectDay(date)">
-              {{ index + 1 }}<small>{{ shortDate(date) }}</small>
+              {{ digits(index + 1) }}<small>{{ short(date) }}</small>
             </button>
           </div>
         </div>
       </section>
 
       <details class="panel settings">
-        <summary><span class="rule-heading">Calculation settings</span></summary>
-        <p>Times are estimates for the selected district point. Local timetables may use different locations, angles, or buffers. Check your mosque or the published district timetable.</p>
+        <summary><span class="rule-heading">{{ labels.settings }}</span></summary>
+        <p>{{ labels.estimate }}</p>
         <form class="settings-form" @submit.prevent="saveSettings">
-          <label>Calculation method
+          <label>{{ labels.method }}
             <select v-model="settingsDraft.method">
-              <option v-for="(label, key) in methods" :key="key" :value="key">{{ label }}</option>
+              <option v-for="(label, key) in labels.methods" :key="key" :value="key">{{ label }}</option>
             </select>
           </label>
-          <label>Asr convention
+          <label>{{ labels.asr }}
             <select v-model="settingsDraft.madhab">
-              <option value="hanafi">Hanafi · factor 2</option>
-              <option value="standard">Standard · factor 1</option>
+              <option value="hanafi">{{ digits(labels.hanafi) }}</option>
+              <option value="standard">{{ digits(labels.standard) }}</option>
             </select>
           </label>
-          <label v-for="field in adjustmentFields" :key="field.key">{{ field.label }}
+          <label v-for="field in adjustmentFields" :key="field.key">{{ labels.adjustments[field.key] }}
             <input v-model.number="settingsDraft[field.key]" type="number" required step="1" :min="field.min" :max="field.max">
           </label>
-          <div class="actions"><button type="submit" class="primary">Apply settings</button><button type="button" @click="resetSettings">Reset defaults</button></div>
+          <div class="actions"><button type="submit" class="primary">{{ labels.apply }}</button><button type="button" @click="resetSettings">{{ labels.reset }}</button></div>
         </form>
-        <p>The calculated Hijri calendar uses civil dates in Bangladesh. A negative shift moves the displayed Hijri date earlier. Adjustments affect this device.</p>
+        <p>{{ labels.hijriSettings }}</p>
       </details>
 
       <details class="panel settings">
-        <summary><span class="rule-heading">Install or embed</span></summary>
-        <button v-if="installPrompt" class="primary" type="button" @click="install">Install app</button>
-        <p>Open your browser menu and choose Install app or Add to Home Screen. Where supported, use the app icon’s Compact prayer times shortcut. The Compact view link also opens it directly.</p>
-        <p>The app prepares its offline files after the first online visit. The widget is designed for an iframe on this app’s origin.</p>
-        <label for="embed-code">Embed code for {{ locationName }}</label>
+        <summary><span class="rule-heading">{{ labels.installOrEmbed }}</span></summary>
+        <button v-if="installPrompt" class="primary" type="button" @click="install">{{ labels.install }}</button>
+        <p>{{ labels.installHelp }}</p>
+        <p>{{ labels.offlineHelp }}</p>
+        <label for="embed-code">{{ labels.embed }} · {{ locationName }}</label>
         <textarea id="embed-code" rows="3" :value="widgetLink" readonly @focus="($event.target as HTMLTextAreaElement).select()"></textarea>
-        <a :href="widgetPath">Open widget view</a>
+        <a :href="widgetPath">{{ labels.openWidget }}</a>
       </details>
     </template>
-    <p v-if="message" class="notice" role="status">{{ message }}</p>
+    <p v-if="message" class="notice" role="status">{{ labels[message] }}</p>
   </main>
 </template>
 

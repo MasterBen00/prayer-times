@@ -7,6 +7,18 @@ const { localDay, defaults, schedule, clockTime, nextMeal, hijriDate, hijriMonth
 const dhaka = { latitude: 23.71, longitude: 90.41 };
 const date = '2025-03-02';
 
+test('Bangla timetables localize dates and allow either numeral system', () => {
+  const prayer = schedule(date, dhaka, defaults).fajr;
+  assert.equal(calculation.displayDigits(calculation.clockTime(prayer), true), '০৫:০৪');
+  assert.equal(calculation.clockTime(prayer), '05:04');
+  assert.match(calculation.fullDate(date, 'bn', false), /রবিবার.*2.*মার্চ.*2025/);
+  assert.match(calculation.shortDate(date, 'bn', true), /২.*মার্চ/);
+  const englishMonth = hijriMonth(date, -1);
+  const banglaMonth = hijriMonth(date, -1, 'bn', true);
+  assert.deepEqual(banglaMonth.days, englishMonth.days);
+  assert.match(banglaMonth.title, /রমজান ১৪৪৬ হিজরি/);
+});
+
 test('a Bangladesh date rolls over at local midnight even in a different browser zone', () => {
   assert.equal(localDay(new Date('2025-03-01T18:59:59Z')), date);
   assert.equal(localDay(new Date('2025-02-28T18:00:00Z')), '2025-03-01');
@@ -41,6 +53,15 @@ test('countdowns roll each event separately through midnight', () => {
   const noon = new Date('2025-03-02T06:00:00Z');
   assert.equal(nextMeal('sehri', noon, day, nextDay), nextDay.sehri);
   assert.equal(nextMeal('iftar', noon, day, nextDay), day.iftar);
+});
+
+test('finds the upcoming salah on the timetable and excludes sunrise', () => {
+  const prayers = schedule(date, dhaka, defaults);
+  assert.equal(calculation.nextPrayerName(new Date(prayers.fajr - 1), prayers), 'fajr');
+  assert.equal(calculation.nextPrayerName(new Date(prayers.fajr), prayers), 'dhuhr');
+  assert.equal(calculation.nextPrayerName(new Date(prayers.sunrise + 1), prayers), 'dhuhr');
+  assert.equal(calculation.nextPrayerName(new Date(prayers.maghrib), prayers), 'isha');
+  assert.equal(calculation.nextPrayerName(new Date(prayers.isha), prayers), undefined);
 });
 
 test('calculated Hijri month begins at day 1 and a local adjustment shifts its Gregorian mapping', () => {

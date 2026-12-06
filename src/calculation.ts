@@ -6,6 +6,7 @@ export const methods = { karachi: 'University of Islamic Sciences, Karachi', mwl
 export type Method = keyof typeof methods;
 export type Point = { latitude: number; longitude: number };
 export type Meal = 'sehri' | 'iftar';
+export type Language = 'en' | 'bn';
 export type Settings = {
   method: Method;
   madhab: 'hanafi' | 'standard';
@@ -23,6 +24,13 @@ const clockFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCy
 const hijriFormatter = new Intl.DateTimeFormat('en-GB-u-ca-islamic-civil', { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' });
 const fullDayFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 const shortDayFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'short', day: 'numeric' });
+const fullDayBangla = new Intl.DateTimeFormat('bn-BD-u-nu-latn', { timeZone: 'UTC', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+const shortDayBangla = new Intl.DateTimeFormat('bn-BD-u-nu-latn', { timeZone: 'UTC', month: 'short', day: 'numeric' });
+const hijriMonthBangla = new Intl.DateTimeFormat('bn-BD', { calendar: 'islamic-civil', timeZone: 'UTC', month: 'long' });
+
+export function displayDigits(value: string | number, banglaNumerals = false) {
+  return banglaNumerals ? String(value).replace(/[0-9]/g, digit => '০১২৩৪৫৬৭৮৯'[Number(digit)]) : String(value);
+}
 
 function utcDate(day: string) {
   return new Date(day + 'T12:00:00Z');
@@ -51,8 +59,12 @@ export function shiftDay(day: string, delta: number) {
 }
 
 export function weekday(day: string) { return utcDate(day).getUTCDay(); }
-export function fullDate(day: string) { return fullDayFormatter.format(utcDate(day)); }
-export function shortDate(day: string) { return shortDayFormatter.format(utcDate(day)); }
+export function fullDate(day: string, language: Language = 'en', banglaNumerals = false) {
+  return displayDigits((language === 'bn' ? fullDayBangla : fullDayFormatter).format(utcDate(day)), banglaNumerals);
+}
+export function shortDate(day: string, language: Language = 'en', banglaNumerals = false) {
+  return displayDigits((language === 'bn' ? shortDayBangla : shortDayFormatter).format(utcDate(day)), banglaNumerals);
+}
 export function clockTime(instant: number) { return clockFormatter.format(instant); }
 export function bearing(point: Point) { return Qibla(new Coordinates(point.latitude, point.longitude)); }
 
@@ -75,6 +87,10 @@ export function nextMeal(event: Meal, now: Date, today: ReturnType<typeof schedu
   return +now < today[event] ? today[event] : tomorrow[event];
 }
 
+export function nextPrayerName(now: Date, times: ReturnType<typeof schedule>) {
+  return prayerNames.find(name => name !== 'sunrise' && +now < times[name]);
+}
+
 export function countdown(instant: number, now: Date) {
   const seconds = Math.max(0, Math.ceil((instant - +now) / 1000));
   return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
@@ -87,20 +103,21 @@ export function untilNextSecond(now: number) {
   return 1000 - (now % 1000) + 20;
 }
 
-export function hijriDate(day: string, adjustment: number) {
-  const parts = Object.fromEntries(hijriFormatter.formatToParts(utcDate(shiftDay(day, adjustment)))
+export function hijriDate(day: string, adjustment: number, language: Language = 'en') {
+  const date = utcDate(shiftDay(day, adjustment));
+  const parts = Object.fromEntries(hijriFormatter.formatToParts(date)
     .map(({type, value}) => [type, value]));
-  return { day: Number(parts.day), month: parts.month, year: parts.year };
+  return { day: Number(parts.day), month: language === 'bn' ? hijriMonthBangla.format(date) : parts.month, year: parts.year };
 }
 
-export function hijriMonth(day: string, adjustment: number) {
-  const current = hijriDate(day, adjustment);
+export function hijriMonth(day: string, adjustment: number, language: Language = 'en', banglaNumerals = false) {
+  const current = hijriDate(day, adjustment, language);
   const first = shiftDay(day, 1 - current.day);
   const days: string[] = [];
   for (let offset = 0; offset < 31; offset++) {
     const candidate = shiftDay(first, offset);
-    if (hijriDate(candidate, adjustment).month !== current.month) break;
+    if (hijriDate(candidate, adjustment, language).month !== current.month) break;
     days.push(candidate);
   }
-  return { title: current.month + ' ' + current.year + ' AH', days };
+  return { title: current.month + ' ' + displayDigits(current.year, banglaNumerals) + (language === 'bn' ? ' হিজরি' : ' AH'), days };
 }

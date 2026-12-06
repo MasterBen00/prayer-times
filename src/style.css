@@ -36,6 +36,10 @@ h3 { font-size: clamp(1.12rem, 2.1vw, 1.45rem); }
 .introduction p { color: var(--muted); font-size: .95rem; margin-top: .4rem; }
 .date-tools, .date-controls, .month-picker, .actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .date-tools { justify-content: end; min-width: 0; }
+.language-tools { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; font-size: .9rem; }
+.language-tools label { display: inline-flex; align-items: center; gap: .45rem; }
+.language-tools input { min-height: auto; accent-color: var(--accent); }
+:lang(bn) :is(h1, h2, h3, .countdown, .timetable dd) { letter-spacing: normal; }
 .date-tools select { min-width: 0; max-width: min(17rem, 100%); }
 .date-controls button, .month-picker button { min-width: 2.75rem; }
 .chevron { display: inline-block; width: 0.6em; height: 0.6em; transform: rotate(45deg); border-right: 2px solid currentColor; border-top: 2px solid currentColor; }
@@ -75,6 +79,7 @@ h3 { font-size: clamp(1.12rem, 2.1vw, 1.45rem); }
 .timetable div { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; padding: .65rem .2rem; font-size: clamp(.96rem, 2vw, 1.08rem); }
 .timetable div + div { border-top: 1px solid var(--line); }
 .timetable dd { margin: 0; font: 600 1em/1.45 var(--font-mono); }
+.next-prayer-label { margin-inline-start: .35em; color: var(--accent); font-size: .8em; font-weight: 700; }
 .compass { position: relative; border: 1px solid var(--control-line); border-radius: 50%; margin: 0.85rem auto 0.55rem; width: min(15rem, 100%); aspect-ratio: 1; background: var(--surface-2); color: var(--text); }
 .compass span { position: absolute; font-weight: 700; }
 .compass .north { top: 7%; left: 50%; translate: -50% 0; }
