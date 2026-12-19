@@ -1,3 +1,16 @@
+.print-timetable { display: none; }
+@media print {
+  body:has(.print-timetable) { color: #000; background: #fff; }
+  *:has(> .print-timetable) > :not(.print-timetable),
+  *:has(.print-timetable) > :not(:has(.print-timetable)):not(.print-timetable) { display: none !important; }
+  .print-timetable { display: block; color: #000; font-size: 10pt; }
+  .print-timetable h1 { font-size: 16pt; }
+  .print-timetable p { margin-block: 0.4rem; }
+  .print-timetable table { width: 100%; border-collapse: collapse; }
+  .print-timetable th, .print-timetable td { padding: 2px 4px; border: 1px solid #aaa; text-align: start; }
+  .print-timetable tr { break-inside: avoid; }
+}
+
 :root {
   font-family: var(--font-ui);
   color: var(--text);

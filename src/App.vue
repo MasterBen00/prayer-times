@@ -44,6 +44,10 @@ const widgetPath = computed(() => '/?view=widget' + (manual.value ? '' : '&distr
 const widgetLink = computed(() => `<iframe src="${widgetPath.value.replaceAll('&', '&amp;')}" title="Prayer times" width="420" height="600" style="max-width:100%;border:0"></iframe>`);
 const minimumDay = '1901-01-01';
 const maximumDay = '2099-12-31';
+const monthlyTimes = computed(() => calendar.value.days
+  .filter(day => day >= minimumDay && day <= maximumDay)
+  .map(day => ({ day, times: schedule(day, point.value, settings.value) })));
+function printTimetable() { window.print(); }
 const adjustmentFields = [
   { key: 'fajr', min: -30, max: 30 },
   { key: 'maghrib', min: -30, max: 30 },
@@ -240,6 +244,7 @@ onUnmounted(() => {
             </div>
             <p class="day-label">{{ labels.selectedHijri(digits(selectedHijri.day) + ' ' + selectedHijri.month) }}</p>
             <p>{{ labels.moon }}</p>
+            <button type="button" @click="printTimetable">{{ labels.printTimetable }}</button>
           </div>
           <div class="calendar-grid">
             <span v-for="name in labels.weekdays" :key="name" class="weekday">{{ name }}</span>
@@ -253,6 +258,29 @@ onUnmounted(() => {
         </div>
       </section>
 
+      <section class="print-timetable">
+        <h1>{{ labels.monthlyTimetable }} · {{ calendar.title }}</h1>
+        <p>{{ locationName }}<template v-if="manual"> ({{ digits(point.latitude) }}, {{ digits(point.longitude) }})</template>
+          · {{ labels.methods[settings.method] }} · {{ settings.madhab === 'hanafi' ? labels.hanafi : labels.standard }} · {{ zone }}
+        </p>
+        <p>{{ adjustmentFields.map(({ key }) => labels.adjustments[key] + ' ' + digits(settings[key])).join(' · ') }}</p>
+        <table>
+          <thead><tr>
+            <th scope="col">{{ labels.date }}</th>
+            <th v-for="name in prayerNames" :key="name" scope="col">{{ labels.labels[name] }}</th>
+            <th scope="col">{{ labels.sehriEnds }}</th>
+            <th scope="col">{{ labels.iftar }}</th>
+          </tr></thead>
+          <tbody>
+            <tr v-for="{ day, times } in monthlyTimes" :key="day">
+              <th scope="row"><time :datetime="day">{{ short(day) }}</time></th>
+              <td v-for="name in prayerNames" :key="name">{{ clock(times[name]) }}</td>
+              <td>{{ clock(times.sehri) }}</td><td>{{ clock(times.iftar) }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>{{ labels.estimate }}</p>
+      </section>
       <details class="panel settings">
         <summary><span class="rule-heading">{{ labels.settings }}</span></summary>
         <p>{{ labels.estimate }}</p>
