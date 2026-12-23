@@ -2,6 +2,7 @@
 import ThemeToggle from './ThemeToggle.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { bearing, clockTime, countdown, defaults, displayDigits, fullDate, hijriDate, hijriMonth, localDay, nextMeal, nextPrayerName, prayerNames, schedule, shiftDay, shortDate, untilNextSecond, weekday, zone } from './calculation';
+import { calendarFile, exportNames, type ExportName } from './ics';
 import { messages } from './messages';
 import { bounds, districtDefault, districtList, loadPreferences, storageKey, validPoint } from './preferences';
 
@@ -48,6 +49,30 @@ const monthlyTimes = computed(() => calendar.value.days
   .filter(day => day >= minimumDay && day <= maximumDay)
   .map(day => ({ day, times: schedule(day, point.value, settings.value) })));
 function printTimetable() { window.print(); }
+const exportChoice = ref<ExportName[]>(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']);
+const exportAlarm = ref<number | null>(null);
+const exportLabels = computed(() => ({ ...labels.value.labels, sehri: labels.value.sehriEnds, iftar: labels.value.iftar }));
+const exportedTitle = ref('');
+function exportCalendar() {
+  const text = labels.value;
+  const file = calendarFile({
+    days: monthlyTimes.value,
+    names: exportNames.filter(name => exportChoice.value.includes(name)),
+    title: text.title + ' · ' + calendar.value.title,
+    labels: exportLabels.value,
+    description: [locationName.value, text.methods[settings.value.method], digits(settings.value.madhab === 'hanafi' ? text.hanafi : text.standard)].join(' · ') + '\n' + text.estimate,
+    place: manual.value ? 'manual' : district.value.id,
+    alarmMinutes: exportAlarm.value,
+    now: new Date(),
+  });
+  const url = URL.createObjectURL(new Blob([file], { type: 'text/calendar;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'prayer-times-' + calendar.value.days[0] + '.ics';
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  exportedTitle.value = calendar.value.title;
+}
 const adjustmentFields = [
   { key: 'fajr', min: -30, max: 30 },
   { key: 'maghrib', min: -30, max: 30 },
@@ -281,6 +306,27 @@ onUnmounted(() => {
         </table>
         <p>{{ labels.estimate }}</p>
       </section>
+      <details class="panel settings">
+        <summary><span class="rule-heading">{{ labels.exportCalendar }}</span></summary>
+        <p>{{ labels.exportHelp(calendar.title, locationName) }}</p>
+        <form class="calendar-export" @submit.prevent="exportCalendar">
+          <fieldset>
+            <legend>{{ labels.exportPrayers }}</legend>
+            <label v-for="name in exportNames" :key="name"><input v-model="exportChoice" type="checkbox" :value="name"> {{ exportLabels[name] }}</label>
+          </fieldset>
+          <label>{{ labels.exportAlarm }}
+            <select v-model="exportAlarm">
+              <option :value="null">{{ labels.noAlarm }}</option>
+              <option :value="0">{{ labels.alarmAtTime }}</option>
+              <option v-for="minutes in [5, 10, 15, 30]" :key="minutes" :value="minutes">{{ digits(labels.alarmBefore(minutes)) }}</option>
+            </select>
+          </label>
+          <button type="submit" class="primary" :disabled="!exportChoice.length || !monthlyTimes.length">{{ labels.downloadCalendar }}</button>
+        </form>
+        <p>{{ labels.exportNote }}</p>
+        <p v-if="exportedTitle" class="notice" role="status">{{ labels.calendarCreated(exportedTitle) }}</p>
+      </details>
+
       <details class="panel settings">
         <summary><span class="rule-heading">{{ labels.settings }}</span></summary>
         <p>{{ labels.estimate }}</p>

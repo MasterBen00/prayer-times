@@ -121,6 +121,11 @@ h3 { font-size: clamp(1.12rem, 2.1vw, 1.45rem); }
 .settings input, .settings select, .settings textarea, .manual-form input { width: 100%; }
 .settings textarea { resize: vertical; display: block; margin-block: 0.5rem; }
 .manual-form p, .settings-form .actions { grid-column: 1 / -1; }
+.calendar-export { display: grid; justify-items: start; gap: .9rem; }
+.calendar-export fieldset { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.calendar-export legend { margin-bottom: .3rem; padding: 0; }
+.calendar-export fieldset label { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; }
+.calendar-export fieldset input { width: auto; min-height: auto; accent-color: var(--accent); }
 .notice { color: var(--muted); font-weight: bold; }
 .compact { max-width: 37rem; }
 .compact h1 { font-size: clamp(1.8rem, 7vw, 2.8rem); }

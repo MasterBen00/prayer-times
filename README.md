@@ -4,6 +4,8 @@ Choose one of 64 Bangladesh districts, or enter latitude and longitude in the Ba
 
 Your location and calculation settings stay in this browser. The app caches its files after the first online visit. To test this locally, build the app, open the production preview while online, wait for the service worker to control the page, and reload with the browser offline.
 
+Open **Export to calendar** to save the selected Hijri month as an .ics file. Choose the times to include and an optional alarm. Events start at the times shown in the app, use the current settings and offsets, and have no end time. An imported calendar does not change when settings change later. Calendar apps may handle a second import of the same month differently.
+
 ## Calculations
 
 All displayed times use 24-hour time in **Asia/Dhaka** regardless of the device's time zone. Adhan calculates the solar events from the selected point and rounds them to the nearest minute. Its defaults for these presets include a one-minute Dhuhr adjustment. [Adhan JavaScript calculation guide](https://github.com/batoulapps/adhan-js/blob/main/METHODS.md)
