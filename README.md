@@ -56,3 +56,7 @@ npm run preview
 ~~~
 
 For a production-style local test of headers and static routing, build then run 'npx wrangler dev'. When ready to publish, authenticate to Cloudflare with 'npx wrangler login' and run 'npm run deploy'. The Wrangler configuration uploads 'dist' as the 'prayer-times-bd' Workers Static Assets project. Use a distinct name if your Cloudflare account already uses it. [Cloudflare Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/)
+
+## Licence
+
+The code is open source under the [MIT licence](LICENSE). The district data keeps its own MIT licence.
